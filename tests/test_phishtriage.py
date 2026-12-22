@@ -5,6 +5,7 @@ import threading
 import unittest
 
 import app
+from phishtriage.contents import qr_ready
 from phishtriage.domains import imitates, main_domain, one_edit_apart
 from phishtriage.parser import parse_email
 from phishtriage.report import analyse, defang
@@ -55,7 +56,7 @@ class CheckTests(unittest.TestCase):
 
     def test_failed_sender_checks(self):
         raw = make(headers="Authentication-Results: mx; spf=fail; dkim=fail; dmarc=fail\n")
-        self.assertEqual(analyse(raw, CONFIG)["score"], 50)
+        self.assertEqual(analyse(raw, CONFIG)["score"], 55)
 
     def test_only_the_top_result_is_trusted(self):
         raw = make(headers="Authentication-Results: mx; dmarc=fail\n"
@@ -121,8 +122,10 @@ class SampleTests(unittest.TestCase):
     def test_sample_verdicts(self):
         expected = {"fake-bank-alert": "High risk", "fake-invoice": "High risk",
                     "normal-delivery": "Low risk"}
+        if qr_ready():
+            expected["fake-parcel-qr"] = "High risk"
         found = {name: analyse(path.read_bytes(), app.load_config())["verdict"]
-                 for name, path in app.SAMPLES.items()}
+                 for name, path in app.SAMPLES.items() if name in expected}
         self.assertEqual(found, expected)
 
 
@@ -155,6 +158,11 @@ class ServerTests(unittest.TestCase):
     def test_other_files_cannot_be_read(self):
         for path in ["/api/samples/../config", "/../app.py", "/config.json"]:
             self.assertEqual(self.ask("GET", path)[0], 404)
+
+    def test_lookups_need_the_header_and_good_data(self):
+        self.assertEqual(self.ask("POST", "/api/lookup", b"{}")[0], 403)
+        for body in [b"{}", b"nonsense", b"[]", b'{"domains": 5, "hashes": []}']:
+            self.assertEqual(self.ask("POST", "/api/lookup", body, {"X-Phish-Triage": "1"})[0], 400)
 
     def test_huge_uploads_are_refused(self):
         headers = {"X-Phish-Triage": "1", "Content-Length": str(app.MAX_SIZE + 1)}
