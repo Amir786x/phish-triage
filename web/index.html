@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>phish-triage</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>phish-triage</h1>
+    <p>Check a suspicious email without opening its links or attachments. It stays on this computer.</p>
+  </header>
+
+  <label id="drop" class="drop">
+    <input id="file" type="file" accept=".eml,message/rfc822">
+    <strong>Drop an .eml file here</strong>
+    <span>or click to choose one</span>
+  </label>
+  <p class="samples">Try a made-up example: <span id="samples"></span></p>
+  <p id="message" role="status"></p>
+
+  <article id="result" hidden>
+    <section id="banner" class="banner">
+      <div>
+        <h2 id="verdict"></h2>
+        <p id="subject"></p>
+      </div>
+      <p class="score"><b id="score"></b><span>/100</span></p>
+    </section>
+
+    <dl id="facts"></dl>
+
+    <h3>Why it got this score</h3>
+    <ul id="findings" class="findings"></ul>
+
+    <h3>What to do next</h3>
+    <ol id="steps"></ol>
+
+    <div id="links-box">
+      <h3>Links</h3>
+      <div class="scroll"><table><thead><tr><th>Text shown</th><th>Where it really goes</th></tr></thead><tbody id="links"></tbody></table></div>
+    </div>
+
+    <div id="files-box">
+      <h3>Attachments</h3>
+      <div class="scroll"><table><thead><tr><th>File</th><th>Size</th><th>SHA-256</th></tr></thead><tbody id="files"></tbody></table></div>
+    </div>
+
+    <h3>Report for a ticket</h3>
+    <button id="copy" type="button">Copy report</button>
+    <pre id="report"></pre>
+  </article>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

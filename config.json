@@ -1,0 +1,14 @@
+{
+  "high_risk_score": 60,
+  "suspicious_score": 25,
+  "protected_brands": {
+    "Northmoor Bank": ["northmoorbank.example"],
+    "ParcelHop": ["parcelhop.example"],
+    "PayPal": ["paypal.com", "paypal.co.uk"],
+    "Microsoft": ["microsoft.com", "office.com", "live.com", "microsoftonline.com"],
+    "Amazon": ["amazon.com", "amazon.co.uk"],
+    "Netflix": ["netflix.com"],
+    "HMRC": ["hmrc.gov.uk", "www.gov.uk"],
+    "Royal Mail": ["royalmail.com"]
+  }
+}

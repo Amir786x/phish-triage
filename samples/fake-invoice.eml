@@ -1,0 +1,20 @@
+Authentication-Results: mx.student.example; spf=softfail smtp.mailfrom=accounts-team.example; dkim=none; dmarc=none
+From: Accounts Team <billing@accounts-team.example>
+To: student@student.example
+Subject: Invoice attached
+Date: Mon, 21 Dec 2026 11:42:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="PART"
+
+--PART
+Content-Type: text/plain; charset=utf-8
+
+This is a made-up training email. The attachment is harmless text.
+Please see the invoice.
+
+--PART
+Content-Type: application/octet-stream
+Content-Disposition: attachment; filename="invoice.pdf.exe"
+
+This is plain text, not a real program.
+--PART--

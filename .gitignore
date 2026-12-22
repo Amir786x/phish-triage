@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.idea/
+# Never upload real emails: only the made-up samples are allowed
+*.eml
+!samples/*.eml

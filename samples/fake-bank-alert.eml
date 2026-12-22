@@ -1,0 +1,14 @@
+Authentication-Results: mx.student.example; spf=fail smtp.mailfrom=northm00rbank.example; dkim=none; dmarc=fail header.from=northm00rbank.example
+From: "Northmoor Bank" <alerts@northm00rbank.example>
+Reply-To: helpdesk@fastmail-support.example
+To: student@student.example
+Subject: Your account will be suspended
+Date: Mon, 21 Dec 2026 08:14:00 +0000
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body>
+<p>This is a made-up training email. Northmoor Bank is not a real bank.</p>
+<p>Please verify your account within 24 hours.</p>
+<p><a href="http://northmoorbank.example.login-check.example/verify">https://northmoorbank.example</a></p>
+</body></html>
