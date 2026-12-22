@@ -1,8 +1,12 @@
 # phish-triage
 
+[![Tests](https://github.com/Amir786x/phish-triage/actions/workflows/tests.yml/badge.svg)](https://github.com/Amir786x/phish-triage/actions/workflows/tests.yml)
+
 A phishing email checker that runs on your own computer. Drop in a suspicious email and it gives a risk score, explains why, and writes a report ready for a ticket.
 
 It never opens links or attachments, and it sends nothing over the internet. It uses only Python's standard library, so there is nothing extra to install.
+
+![A fake bank email scored as high risk, with the reasons](docs/high-risk.png)
 
 ## Run it
 
