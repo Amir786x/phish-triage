@@ -10,6 +10,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from phishtriage.lookup import look_up
 from phishtriage.report import analyse
 
 HERE = Path(__file__).resolve().parent
@@ -67,7 +68,7 @@ class Handler(BaseHTTPRequestHandler):
         # Other websites cannot send this header without permission.
         if not self.is_local() or self.headers.get("X-Phish-Triage") != "1":
             return self.reply(403, {"error": "Local use only."})
-        if self.path != "/api/analyse":
+        if self.path not in ("/api/analyse", "/api/lookup"):
             return self.reply(404, {"error": "Not found."})
         try:
             size = int(self.headers.get("Content-Length", ""))
@@ -76,7 +77,15 @@ class Handler(BaseHTTPRequestHandler):
         if not 0 < size <= MAX_SIZE:
             self.close_connection = True
             return self.reply(413, {"error": "Choose an email file up to 15 MB."})
-        self.analyse(self.rfile.read(size))
+        body = self.rfile.read(size)
+        if self.path == "/api/analyse":
+            return self.analyse(body)
+        try:
+            wanted = json.loads(body)
+            domains, hashes = list(wanted["domains"]), list(wanted["hashes"])
+        except (ValueError, KeyError, TypeError):
+            return self.reply(400, {"error": "That could not be looked up."})
+        self.reply(200, look_up(domains, hashes))
 
     def analyse(self, raw):
         try:

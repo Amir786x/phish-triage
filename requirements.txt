@@ -1,0 +1,2 @@
+# Optional. Only needed to read QR codes in pictures; everything else works without it.
+opencv-python-headless>=4.8

@@ -10,7 +10,7 @@
 <main>
   <header>
     <h1>phish-triage</h1>
-    <p>Check a suspicious email without opening its links or attachments. It stays on this computer.</p>
+    <p>Check a suspicious email without opening its links or attachments. The email stays on this computer.</p>
   </header>
 
   <label id="drop" class="drop">
@@ -35,17 +35,27 @@
     <h3>Why it got this score</h3>
     <ul id="findings" class="findings"></ul>
 
+    <p id="qr-help" class="soft" hidden>Pictures in this email were not checked for QR codes. To add this, run: pip install -r requirements.txt</p>
+
     <h3>What to do next</h3>
     <ol id="steps"></ol>
 
     <div id="links-box">
       <h3>Links</h3>
-      <div class="scroll"><table><thead><tr><th>Text shown</th><th>Where it really goes</th></tr></thead><tbody id="links"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>Text shown</th><th>Where it really goes</th><th>Found in</th></tr></thead><tbody id="links"></tbody></table></div>
     </div>
 
     <div id="files-box">
       <h3>Attachments</h3>
-      <div class="scroll"><table><thead><tr><th>File</th><th>Size</th><th>SHA-256</th></tr></thead><tbody id="files"></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>File</th><th>Size</th><th>Inside it</th><th>SHA-256</th></tr></thead><tbody id="files"></tbody></table></div>
+    </div>
+
+    <div id="lookup-box">
+      <h3>Look these up online</h3>
+      <p class="soft">This sends only the domain names and file fingerprints, never the email or its attachments.</p>
+      <button id="lookup" type="button">Look up</button>
+      <ul id="lookups" class="findings" hidden></ul>
+      <p id="key-help" class="soft" hidden></p>
     </div>
 
     <h3>Report for a ticket</h3>

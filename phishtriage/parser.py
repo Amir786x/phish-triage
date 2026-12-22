@@ -7,6 +7,9 @@ from email.header import decode_header, make_header
 from email.utils import parseaddr
 from html.parser import HTMLParser
 
+from phishtriage.contents import look_inside, read_qr
+from phishtriage.domains import unwrap
+
 URL = re.compile(r"https?://[^\s<>\"']+", re.I)
 AUTH = re.compile(r"\b(spf|dkim|dmarc)\s*=\s*([a-z]+)", re.I)
 
@@ -15,6 +18,7 @@ AUTH = re.compile(r"\b(spf|dkim|dmarc)\s*=\s*([a-z]+)", re.I)
 class Link:
     url: str
     text: str = ""
+    where: str = ""  # "QR code", or the name of the attachment it was found in
 
 
 @dataclass
@@ -22,7 +26,13 @@ class Attachment:
     name: str
     size: int
     sha256: str
-    start: bytes  # the first few bytes, which show the real file type
+    data: bytes = field(repr=False, default=b"")
+    inside: object = None  # what look_inside() found
+
+    @property
+    def start(self):
+        """The first few bytes, which show the real file type."""
+        return self.data[:8]
 
 
 @dataclass
@@ -32,10 +42,13 @@ class Email:
     from_name: str = ""
     from_address: str = ""
     reply_to: str = ""
+    to_address: str = ""
     auth: dict = field(default_factory=dict)
     text: str = ""
     links: list = field(default_factory=list)
     attachments: list = field(default_factory=list)
+    pictures: list = field(default_factory=list)  # shown inside the email, so not attachments
+    asks_password: bool = False
 
 
 class PageReader(HTMLParser):
@@ -46,6 +59,7 @@ class PageReader(HTMLParser):
         self.links, self.text = [], []
         self.current = None
         self.hidden = 0
+        self.asks_password = False
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -56,6 +70,8 @@ class PageReader(HTMLParser):
             self.links.append(self.current)
         elif tag == "form" and attrs.get("action"):
             self.links.append(Link(attrs["action"].strip(), "(form)"))
+        elif tag == "input" and (attrs.get("type") or "").lower() == "password":
+            self.asks_password = True
 
     def handle_endtag(self, tag):
         if tag in ("script", "style") and self.hidden:
@@ -127,6 +143,7 @@ def parse_email(raw):
         from_name=from_name,
         from_address=from_address,
         reply_to=read_address(message["Reply-To"])[1],
+        to_address=read_address(message["To"])[1],
         auth=read_auth(message),
     )
 
@@ -136,22 +153,33 @@ def parse_email(raw):
             continue
         data = part.get_payload(decode=True) or b""
         name = decode(part.get_filename())
+        if part.get_content_maintype() == "image":
+            email.pictures.append(data)
         if name or part.get_content_disposition() == "attachment":
             email.attachments.append(Attachment(
-                name or "(no name)", len(data), hashlib.sha256(data).hexdigest(), data[:8]))
+                name or "(no name)", len(data), hashlib.sha256(data).hexdigest(), data,
+                look_inside(name or "(no name)", data)))
         elif part.get_content_type() == "text/html":
             reader = PageReader()
             reader.feed(part_text(part, data))
             reader.close()
             links = reader.links + links
+            email.asks_password |= reader.asks_password
             email.text += " ".join(reader.text) + "\n"
         elif part.get_content_type() == "text/plain":
             text = part_text(part, data)
             links += [Link(url.rstrip(".,;:!?)]")) for url in URL.findall(text)]
             email.text += text + "\n"
 
+    for picture in email.pictures[:20]:
+        links += [Link(url, where="QR code") for url in read_qr(picture)]
+    for file in email.attachments:
+        links += [Link(url, where="QR code") for url in file.inside.qr_links]
+        links += [Link(url, where=file.name) for url in file.inside.links]
+
     seen = set()
     for link in links:
+        link.url = unwrap(link.url)
         link.text = " ".join(link.text.split())
         if link.url.lower().startswith(("http://", "https://", "//")) \
                 and (link.url, link.text) not in seen \

@@ -39,6 +39,8 @@ function show(r) {
   }
   if (!r.findings.length) add($("findings"), "li").append(add($("findings"), "b", "0"), "No warning signs found.");
 
+  $("qr-help").hidden = !r.pictures_not_checked;
+
   $("steps").replaceChildren();
   r.next_steps.forEach((step) => add($("steps"), "li", step));
 
@@ -47,6 +49,7 @@ function show(r) {
     const row = add($("links"), "tr");
     add(row, "td", link.text || "(plain link)");
     add(row, "td", link.url);
+    add(row, "td", link.where || "Email");
   }
   $("links-box").hidden = !r.links.length;
 
@@ -55,9 +58,16 @@ function show(r) {
     const row = add($("files"), "tr");
     add(row, "td", file.name);
     add(row, "td", file.size < 1024 ? `${file.size} bytes` : `${(file.size / 1024).toFixed(1)} KB`);
+    add(row, "td", file.inside.join(", ") || "-");
     add(row, "td", file.sha256);
   }
   $("files-box").hidden = !r.attachments.length;
+
+  wanted = r.lookup;
+  $("lookup-box").hidden = !wanted.domains.length && !wanted.hashes.length;
+  $("lookup").hidden = false;
+  $("lookup").textContent = "Look up";
+  $("lookups").hidden = $("key-help").hidden = true;
 
   $("report").textContent = r.report;
   $("copy").textContent = "Copy report";
@@ -65,6 +75,34 @@ function show(r) {
   $("message").textContent = "";
   $("banner").scrollIntoView({ block: "nearest" });
 }
+
+let wanted;
+$("lookup").addEventListener("click", async () => {
+  const asked = wanted;
+  $("lookup").textContent = "Looking up...";
+  let data;
+  try {
+    const response = await fetch("/api/lookup", {
+      method: "POST", headers: { "X-Phish-Triage": "1" }, body: JSON.stringify(asked) });
+    data = await response.json();
+  } catch {
+    $("lookup").textContent = "That did not work. Try again";
+    return;
+  }
+  if (asked !== wanted) return; // another email was opened meanwhile
+  $("lookup").hidden = true;
+  $("lookups").replaceChildren();
+  for (const result of data.results) {
+    const item = add($("lookups"), "li");
+    add(item, "b", { bad: "Bad", ok: "OK", unknown: "?" }[result.verdict], result.verdict);
+    const text = add(item, "div");
+    add(text, "p", result.value);
+    add(text, "p", `${result.source}: ${result.detail}`, "detail");
+  }
+  $("lookups").hidden = !data.results.length;
+  $("key-help").textContent = "To check VirusTotal too, save your free key in a file called virustotal-key.txt next to app.py.";
+  $("key-help").hidden = data.has_key;
+});
 
 let latest = 0;
 async function check(url, options) {

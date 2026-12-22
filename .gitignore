@@ -6,3 +6,5 @@ venv/
 # Never upload real emails: only the made-up samples are allowed
 *.eml
 !samples/*.eml
+# Your private key
+virustotal-key.txt

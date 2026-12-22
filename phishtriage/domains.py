@@ -2,7 +2,7 @@
 import ipaddress
 import re
 import unicodedata
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 # Endings where the owner's name is one step further left (bbc.co.uk).
 TWO_PART_ENDINGS = {
@@ -14,6 +14,33 @@ TWO_PART_ENDINGS = {
 LOOKS_LIKE = [("rn", "m"), ("vv", "w"), ("0", "o"), ("1", "l"), ("i", "l"),
               ("3", "e"), ("5", "s"), ("-", "")]
 CYRILLIC = str.maketrans("аеорсухіѕјԁ", "aeopcyxisjd")
+
+
+def unwrap(url):
+    """Email filters replace links with their own. Get the original address back out."""
+    for _ in range(3):
+        try:
+            parts = urlsplit(url.replace("&amp;", "&"))
+            host = (parts.hostname or "").lower()
+        except ValueError:
+            return url
+        name = {"safelinks.protection.outlook.com": "url", "www.google.com": "q", "google.com": "q"}.get(
+            host if "google" in host else ".".join(host.split(".")[-4:]))
+        inner = parse_qs(parts.query).get(name, [""])[0] if name else ""
+        if not inner.lower().startswith(("http://", "https://")):
+            return url
+        url = inner
+    return url
+
+
+def looks_random(name):
+    """True for names a computer made up, such as "li2s1itd" or "xkqzvbnrtw"."""
+    letters = [c for c in name.lower() if c.isalnum()]
+    if len(letters) < 8:
+        return False
+    switches = sum(a.isdigit() != b.isdigit() for a, b in zip(letters, letters[1:]))
+    longest = max(len(run) for run in re.split(r"[aeiouy\d\W_]+", name.lower()))
+    return switches >= 4 or longest >= 7
 
 
 def host_of(url):
